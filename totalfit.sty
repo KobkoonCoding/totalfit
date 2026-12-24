@@ -1,0 +1,69 @@
+% totalfit.sty -- total-fit page breaking for LuaLaTeX (prototype)
+%
+% Copyright 2026 Kobkoon Janngam
+%
+% This work may be distributed and/or modified under the conditions of the
+% LaTeX Project Public License, either version 1.3c of this license or (at your
+% option) any later version. The latest version of this license is in
+% https://www.latex-project.org/lppl.txt
+% This work has the LPPL maintenance status `maintained'.
+% The Current Maintainer of this work is Kobkoon Janngam.
+% This work consists of totalfit.sty, totalfit.lua and totalfit-solver.lua.
+%
+%
+%   \usepackage{totalfit}            choose all page breaks together
+%   \usepackage[frozen]{totalfit}    keep the plan of the last run, for final proofs
+%   \usepackage[off]{totalfit}       leave all pages to LaTeX
+%
+% The plan is kept in \jobname.tfp. Delete that file to start again.
+\NeedsTeXFormat{LaTeX2e}[2022/06/01]
+\ProvidesPackage{totalfit}[2026/12/24 v0.7 Total-fit page breaking (prototype)]
+\RequirePackage{iftex}
+\RequireLuaTeX
+\directlua{totalfit = require("totalfit")}
+\DeclareKeys[totalfit]{
+  off        .if = @totalfit@off,
+  frozen     .code = \directlua{totalfit.opt.frozen = true},
+  pageweight .code = \directlua{totalfit.opt.pageweight = #1},
+  changecost .code = \directlua{totalfit.opt.changecost = #1},
+  maxbadness .code = \directlua{totalfit.opt.maxbadness = #1},
+  maxlonger  .code = \directlua{totalfit.opt.maxlonger  = #1},
+  maxshorter .code = \directlua{totalfit.opt.maxshorter = #1},
+  patience   .code = \directlua{totalfit.opt.patience = #1},
+  stretch    .code = \directlua{totalfit.opt.stretch = \number\dimexpr#1\relax},
+}
+\ProcessKeyOptions[totalfit]
+% Tagged PDF adds nodes that have not been tested with this package.
+\ExplSyntaxOn
+\cs_new_protected:Npn \totalfit@checktagging
+  {
+    \cs_if_exist:NT \tag_if_active:T
+      {
+        \tag_if_active:T
+          {
+            \PackageWarningNoLine { totalfit }
+              { Tagging~is~active.~All~pages~are~left~to~LaTeX }
+            \@totalfit@offtrue
+          }
+      }
+  }
+\ExplSyntaxOff
+\AddToHook{begindocument}{%
+  \totalfit@checktagging
+  \if@totalfit@off\else
+    \directlua{
+      totalfit.geometry = {
+        goal = \number\textheight, topskip = \number\topskip,
+        maxdepth = \number\maxdepth, footins = \number\footins,
+        footskip = \number\skip\footins, ragged = \number\baselineskip,
+        flush = \ifx\@textbottom\relax true\else false\fi }
+      totalfit.load_plan()
+      luatexbase.add_to_callback("pre_linebreak_filter", totalfit.pre_linebreak, "totalfit.pre")
+      luatexbase.add_to_callback("post_linebreak_filter", totalfit.post_linebreak, "totalfit.post")
+      luatexbase.add_to_callback("buildpage_filter", totalfit.buildpage, "totalfit.page")
+      luatexbase.add_to_callback("pre_output_filter", totalfit.pre_output, "totalfit.out")
+    }%
+  \fi
+}
+\AtEndDocument{\clearpage\if@totalfit@off\else\directlua{totalfit.finish()}\fi}
+\endinput

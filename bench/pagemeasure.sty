@@ -1,0 +1,5 @@
+\ProvidesPackage{pagemeasure}[2026/12/24 page statistics for the comparison]
+\directlua{pagemeasure = require("pagemeasure")}
+\AddToHook{begindocument/end}{\directlua{pagemeasure.start_pages()}}
+\AtEndDocument{\clearpage\directlua{pagemeasure.stop()}}
+\endinput

@@ -1,0 +1,4 @@
+bench/texts/
+bench/downloads/
+bench/out/
+__pycache__/

@@ -1,0 +1,22 @@
+Run times of version 0.6, measured one job at a time on Windows 11 with MiKTeX 25.12.
+Version 0.7 differs from it only in how overfull lines are recognised.
+To repeat: python bench/run.py --jobs 1 --methods plain,totalfit
+`time ratio`: median time of one run with totalfit, divided by that of plain LaTeX.
+
+document     runs plain  settled  as predicted  largest error  left to LaTeX  time ratio  text
+frank-r         2     1      yes       187/187         0.00pt           0           2.4  same
+frank-f         2     1      yes       165/165         0.00pt           0           2.5  same
+frank-t         2     1      yes       135/135         0.00pt           0           4.2  same
+holmes-r        2     1      yes        75/75          0.00pt           0           2.2  same
+holmes-f        2     1      yes        66/66          0.00pt           0           2.4  same
+holmes-t        2     1      yes        53/53          0.00pt           0           3.0  same
+origin-r        2     1      yes       214/214         0.00pt           0           2.2  same
+origin-f        2     1      yes       190/190         0.00pt           0           2.3  same
+origin-t        2     1      yes       156/156         0.00pt           0           5.5  same
+topology        5     3      yes        60/60          0.00pt           0           1.6  same
+categories      6     3      yes        99/99          0.00pt           0           1.8  same
+hardy           7     3      yes       130/133         2.46pt           0           1.6  same
+schemes         5     3      yes        46/46          0.00pt           0           1.5  same
+koma            5     2      yes       165/165         0.00pt           0           2.0  same
+time            2     2      yes        72/72          0.00pt           0           1.8  same
+two             2     2      yes        31/31          0.00pt           0           2.8  same
