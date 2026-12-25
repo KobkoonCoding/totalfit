@@ -230,7 +230,6 @@ local function tie_end(head)
   end
 end
 
--- Set the paragraph once on a copy.
 local function trial(head, loose, stretch, tie)
   local copy = node.copy_list(head)
   if tie then tie_end(copy) end

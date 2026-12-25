@@ -408,7 +408,6 @@ function M.solve(segs, opt)
 
   if not final then return nil, "no solution" end
 
-  -- Trace back.
   local pages, breaks, choice = {}, {}, {}
   local l = final
   while l and l.prev do
