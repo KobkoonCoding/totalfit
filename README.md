@@ -39,7 +39,7 @@ in `\jobname.tfp`; delete it to start again.
 | `changecost` | cost of changing a paragraph at all (default 2000) |
 | `maxbadness` | no changed paragraph gets a line with a higher badness (default 800) |
 | `stretch` | extra `\emergencystretch` for longer paragraphs (default 30pt) |
-| `patience` | plans to try before unsettled parts are left to LaTeX (default 2) |
+| `patience` | plans to try before unsettled parts are left to LaTeX (default 2; at most 8 while page references still change) |
 
 ## What it does with the pages
 
@@ -48,9 +48,10 @@ in `\jobname.tfp`; delete it to start again.
 - A changed paragraph gets no line with a badness above 800 and no last line
   shorter than a fifth of the line width, unless it had one before.
 - LaTeX places the floats. The height they leave on each page is measured, and
-  the breaks are chosen again until nothing changes. If a part of the document
-  does not settle after two plans, that part is left to LaTeX, up to the next
-  page break of the author.
+  the breaks are chosen again until nothing changes. If some pages still
+  change after two plans, or after eight while page references also change, LaTeX
+  sets the document as usual from there to the next page break forced by the
+  author, or to the end.
 - When the text has changed, the old plan is used only up to the next planned page
   break after the change.
 - The output routine of LaTeX is not changed.
