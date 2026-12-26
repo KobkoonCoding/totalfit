@@ -47,6 +47,7 @@ local brk = {}                  -- brk[seg][item] = fingerprint at that break
 local stats = { applied = 0, refused = 0, idle = 0, changed = 0 }
 local prevdepth                 -- true depth of the last recorded box
 local stale = false             -- true once the text no longer matches the plan
+local inside, skipping = 0, false  -- in a part that is left to LaTeX (see begin_foreign)
 
 local function log(fmt, ...)
   texio.write_nl("term and log", "Package totalfit: " .. string.format(fmt, ...))
@@ -293,6 +294,8 @@ end
 
 function M.pre_linebreak(head, group)
   if not in_main_text(group) then return true end
+  -- not counted: the numbers of later paragraphs must not depend on this part
+  if skipping then return true end
   npar = npar + 1
   local par = { id = npar }
   par.sig, par.hash = signature(head)
@@ -364,6 +367,40 @@ local function add_segment(sg, float)
   return #segs
 end
 
+-- multicols and longtable have output routines of their own, and their pages
+-- do not come out twice in the same way. The part of the document from the
+-- page break of the author before them to the next one after them is left to
+-- LaTeX. Its items stay in `segs`, but without height and breaks.
+
+local function drop_part()
+  for i = #segs, 1, -1 do
+    local sg = segs[i]
+    if sg.t == "pen" and sg.p <= FORCE or sg.dropped then break end
+    sg.dropped = true
+  end
+end
+
+function M.begin_foreign()
+  inside = inside + 1
+  if not skipping then
+    skipping = true
+    stats.left = (stats.left or 0) + 1
+    drop_part()
+    add_segment({ t = "nop", dropped = true })
+  end
+end
+
+function M.end_foreign() inside = inside - 1 end
+
+local function skip_node(n)
+  local prop = node.getproperty(n)
+  if not prop then prop = {}; node.setproperty(n, prop) end
+  prop.tf_seen = true
+  if inside == 0 and n.id == PENALTY and n.penalty == FORCE then
+    skipping, prevdepth = false, nil
+  end
+end
+
 local function finish_paragraph(par)
   local vars = {}
   local before = prevdepth
@@ -422,6 +459,8 @@ function M.buildpage(extrainfo)
         if n.id == INS or n.id == PENALTY or n.id == GLUE and n.subtype == TOPSKIP then
           if not prop then prop = {}; node.setproperty(n, prop) end
           prop.tf_seen = true
+        elseif skipping then
+          skip_node(n)
         else
           record(n, true)
         end
@@ -433,7 +472,9 @@ function M.buildpage(extrainfo)
   while n do
     local nxt = n.next
     local prop = node.getproperty(n)
-    if not (prop and prop.tf_seen) then
+    if skipping and not (prop and prop.tf_seen) then
+      skip_node(n)
+    elseif not (prop and prop.tf_seen) then
       local seg, it = record(n)
       local place = segs[seg].place
       local want = not stale and brk[place] and brk[place][it]
@@ -469,7 +510,7 @@ function M.pre_output(head)
   for n in node.traverse(head) do
     local prop = node.getproperty(n)
     if is_box(n) and prop and prop.tf_seg and not segs[prop.tf_seg].keep then
-      page.seg, page.item = prop.tf_seg, prop.tf_it
+      if not segs[prop.tf_seg].dropped then page.seg, page.item = prop.tf_seg, prop.tf_it end
       break
     end
   end
@@ -599,18 +640,20 @@ local function page_heights(goal)
 end
 
 -- The first box at or after a break: what a page that begins there starts with.
+-- The second result is true when a part left to LaTeX lies in between.
 local function first_box(seg_of, place, item)
-  local i = seg_of[place] or 1
+  local i, passed = seg_of[place] or 1, false
   while segs[i] do
     local sg = segs[i]
+    if sg.dropped then passed = true end
     if sg.t == "par" then
       local var = sg.vars[1]
       for _, v in ipairs(sg.vars) do if v.delta == (sg.used or 0) then var = v end end
       for k = item, #var.items do
-        if var.items[k].t == "box" then return i .. " " .. k end
+        if var.items[k].t == "box" then return i .. " " .. k, passed end
       end
     elseif sg.t == "box" and not sg.keep then
-      return i .. " 1"
+      return i .. " 1", passed
     end
     i, item = i + 1, 1
   end
@@ -625,11 +668,13 @@ local function failed_pages()
     if page.seg then real[page.seg .. " " .. page.item] = page end
   end
   local function real_page(place, item)
-    return real[first_box(seg_of, tonumber(place), math.max(1, tonumber(item))) or ""]
+    local box, passed = first_box(seg_of, tonumber(place), math.max(1, tonumber(item)))
+    return real[box or ""], passed
   end
   for k, planned in ipairs(plan.pages) do
     local page = real_page(planned.from:match("^(%d+) (%d+)$"))
-    local after = real_page(planned.place, planned.item)
+    local after, passed = real_page(planned.place, planned.item)
+    if passed then after = nil end
     -- a page is right when it has the planned height, begins at the planned
     -- place, and the next page begins where this one was to end
     if page and after and after.number ~= page.number + 1 then page = nil end
@@ -712,6 +757,10 @@ function M.finish()
   if M.opt.frozen then
     log(plan and "plan is frozen" or "there is no plan to freeze yet")
     return
+  end
+  for _, sg in ipairs(segs) do if sg.dropped then sg.t = "nop" end end
+  if stats.left then
+    log("%d part(s) with multicols or longtable are left to LaTeX", stats.left)
   end
   local same_text = plan and plan.chain == chain and not stale
   local quiet = same_text and plan.numbers == numbers

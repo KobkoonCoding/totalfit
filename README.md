@@ -62,10 +62,18 @@ Tested: the classes `article`, `book`, `amsart` and `scrbook` (one document), on
 and two columns, `\raggedbottom` and `\flushbottom`, displays, figures, footnotes
 that fit on their page, `hyperref` and `microtype`.
 
-Not supported, and not detected yet: `multicol`, footnotes that split, marginal
-notes, `longtable` and other boxes that break over pages. Tagged PDF is not
-tested; the package is meant to switch itself off when tagging is active. All
-tests were run with MiKTeX 25.12 on Windows; TeX Live and Linux are not tested.
+A part of the document with `multicols` or `longtable` is left to LaTeX, from the
+page break of the author before it to the next one after it. The other parts keep
+their plan. An article without such page breaks is left to LaTeX as a whole.
+`bench/parts.py` tests this with books of random words.
+
+Footnotes are planned whole, on the page of their mark, so very long notes can
+make pages short. Marginal notes do not count in the plan. Other boxes that break
+over pages are not supported and not detected.
+
+Tagged PDF is not tested; the package is meant to switch itself off when tagging
+is active. All tests were run with MiKTeX 25.12 on Windows; TeX Live and Linux
+are not tested.
 
 ## Results
 
@@ -87,6 +95,7 @@ python bench/texts.py                 # fetch and convert the texts
 python bench/run.py                   # all documents and methods, a few minutes
 python bench/run.py --jobs 1 --methods plain,totalfit      # run times
 python bench/edits.py                 # 16 edits, one run each
+python bench/parts.py                 # books with multicols and longtable
 ```
 
 This needs Python 3.10 or later with PyMuPDF (and matplotlib for `figures.py`),
@@ -104,6 +113,8 @@ The method is not new.
 - F. Mittelbach, *A general framework for globally optimized pagination*,
   DocEng 2016; and *A general LuaTeX framework for globally optimized
   pagination*, Computational Intelligence 35(2), 2019.
+- M. Woliński, *Globally optimal page breaking with column balancing: a case
+  study*, DocEng 2019, https://doi.org/10.1145/3342558.3345405.
 - [lua-widow-control](https://ctan.org/pkg/lua-widow-control) by Max Chernoff
   removes widows and orphans page by page, in one run and in more formats.
 

@@ -63,3 +63,14 @@ its prepared source had errors, and was run again after they were corrected.
 
 So neither test is an unseen test any more. New documents are needed for the next
 version.
+
+## Version 0.8
+
+`longtable` and `multicols` did not settle within 13 runs in version 0.7. Version
+0.8 leaves the part of the document around them to LaTeX. `parts.py` tests this
+with seven books of random words, and edits one of them. They settle in two or
+three runs, and the text stays the same.
+
+All 16 documents were run again. Every number for plain LaTeX and totalfit in
+`report.txt` is the same as before, except the times, which were taken on a busy
+machine.

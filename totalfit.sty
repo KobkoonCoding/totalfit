@@ -16,7 +16,7 @@
 %
 % The plan is kept in \jobname.tfp. Delete that file to start again.
 \NeedsTeXFormat{LaTeX2e}[2022/06/01]
-\ProvidesPackage{totalfit}[2026/12/24 v0.7 Total-fit page breaking (prototype)]
+\ProvidesPackage{totalfit}[2026/12/27 v0.8 Total-fit page breaking (prototype)]
 \RequirePackage{iftex}
 \RequireLuaTeX
 \directlua{totalfit = require("totalfit")}
@@ -64,5 +64,12 @@
     }%
   \fi
 }
+% These environments have their own output routines: see totalfit.lua.
+\def\totalfit@foreign#1{%
+  \AddToHook{env/#1/before}{\if@totalfit@off\else\directlua{totalfit.begin_foreign()}\fi}%
+  \AddToHook{env/#1/after}{\if@totalfit@off\else\directlua{totalfit.end_foreign()}\fi}}
+\totalfit@foreign{multicols}
+\totalfit@foreign{multicols*}
+\totalfit@foreign{longtable}
 \AtEndDocument{\clearpage\if@totalfit@off\else\directlua{totalfit.finish()}\fi}
 \endinput
