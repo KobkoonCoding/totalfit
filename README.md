@@ -96,6 +96,7 @@ python bench/run.py                   # all documents and methods, a few minutes
 python bench/run.py --jobs 1 --methods plain,totalfit      # run times
 python bench/edits.py                 # 16 edits, one run each
 python bench/parts.py                 # books with multicols and longtable
+python bench/book.py path/to/main.tex # one book of your own, with and without totalfit
 ```
 
 This needs Python 3.10 or later with PyMuPDF (and matplotlib for `figures.py`),
