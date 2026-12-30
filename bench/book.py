@@ -3,7 +3,9 @@
 python bench/book.py path/to/main.tex            (LuaLaTeX must be on the path)
 
 Copies of the main file, main-plain.tex and main-totalfit.tex, are written next
-to it. The book itself is not changed. The rules for the counts are in TESTS.md.
+to it. The book itself is not changed. The counts follow
+TESTS.md, but the script does not know whether the bottom of the pages is ragged.
+With a ragged bottom every short page is uneven.
 """
 import argparse
 import csv
